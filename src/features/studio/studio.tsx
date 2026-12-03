@@ -394,84 +394,6 @@ export function Studio() {
         </div>
         <div className="workspace-grid">
           <aside className="studio-sidebar">
-            <div className="sidebar-heading">
-              <span>{t.project}</span>
-              <button
-                className="small-icon"
-                onClick={() => setShowNew(true)}
-                aria-label={t.newProject}
-              >
-                <Plus size={16} />
-              </button>
-            </div>
-            <div className="project-picker">
-              <select
-                aria-label={t.projects}
-                value={activeId}
-                onChange={(e) => {
-                  setActiveId(e.target.value);
-                  setCompare([]);
-                  setVisible(12);
-                }}
-              >
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <button
-                className="small-icon"
-                onClick={() => setDeleteOpen(true)}
-                aria-label={t.delete}
-                title={t.delete}
-              >
-                <Trash2 size={15} />
-              </button>
-            </div>
-            {project?.id === draftId && (
-              <Button
-                className="draft-save"
-                onClick={() => {
-                  if (project)
-                    void saveProject(project)
-                      .then(() => {
-                        setDraftId("");
-                        setNotice(t.saved);
-                      })
-                      .catch(() => setNotice(t.error));
-                }}
-              >
-                {t.save} {t.project.toLowerCase()}
-              </Button>
-            )}
-            <label className="field-label" htmlFor="project-rename">
-              {t.rename}
-            </label>
-            <Input
-              key={project?.id}
-              id="project-rename"
-              className="field-input"
-              defaultValue={project?.name || ""}
-              maxLength={80}
-              onBlur={(e) => {
-                const name = e.target.value.trim();
-                if (project && name)
-                  update({
-                    ...project,
-                    name,
-                    updatedAt: new Date().toISOString(),
-                  });
-                else e.target.value = project?.name || "";
-              }}
-            />
-            <div className="sidebar-rule" />
-            <div className="sidebar-heading">
-              <span>
-                {t.type} & {t.colors}
-              </span>
-              <SlidersHorizontal size={15} />
-            </div>
             <label className="field-label" htmlFor="brand-name">
               {t.brand}
             </label>
@@ -499,59 +421,6 @@ export function Studio() {
               maxLength={60}
             />
             <p className="field-hint">{t.brandHint}</p>
-            <label className="field-label" htmlFor="font-style">
-              {t.font}
-            </label>
-            <select
-              id="font-style"
-              className="field-input"
-              value={project?.controls.fontCategory || "All"}
-              onChange={(e) =>
-                setControls({
-                  fontCategory: e.target
-                    .value as GenerationControls["fontCategory"],
-                })
-              }
-            >
-              <option value="All">{t.allFonts}</option>
-              {Object.keys(FONT_CATEGORIES).map((x) => (
-                <option key={x} value={x}>
-                  {label(x)}
-                </option>
-              ))}
-            </select>
-            <label className="field-label" htmlFor="color-tone">
-              {t.tone}
-            </label>
-            <select
-              id="color-tone"
-              className="field-input"
-              value={project?.controls.colorTone || "All"}
-              onChange={(e) =>
-                setControls({
-                  colorTone: e.target.value as GenerationControls["colorTone"],
-                })
-              }
-            >
-              {COLOR_TONES.map((x) => (
-                <option key={x} value={x}>
-                  {x === "All" ? t.allTones : label(x)}
-                </option>
-              ))}
-            </select>
-            <label className="toggle-row">
-              <span>
-                <strong>{t.transforms}</strong>
-                <small>{t.transformsHint}</small>
-              </span>
-              <input
-                type="checkbox"
-                checked={project?.controls.allowTransforms || false}
-                onChange={(e) =>
-                  setControls({ allowTransforms: e.target.checked })
-                }
-              />
-            </label>
             <Button
               className="generate-button"
               onClick={regenerate}
@@ -560,39 +429,162 @@ export function Studio() {
               <Sparkles size={16} />
               {t.generate}
             </Button>
-            <div className="sidebar-rule" />
-            <div className="sidebar-heading">
-              <span>{t.backup}</span>
-            </div>
-            <div className="backup-actions">
-              <button onClick={exportData}>
-                <ArrowDownToLine size={15} />
-                {t.export}
-              </button>
-              <button onClick={() => fileRef.current?.click()}>
-                <ArrowUpFromLine size={15} />
-                {t.import}
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="application/json,.json"
-                hidden
-                aria-label={t.file}
-                onChange={(e) => void readBackup(e.target.files?.[0])}
+            <details className="studio-settings">
+              <summary>
+                <SlidersHorizontal size={16} /> {t.type} &amp; {t.colors}
+              </summary>
+              <label className="field-label" htmlFor="font-style">
+                {t.font}
+              </label>
+              <select
+                id="font-style"
+                className="field-input"
+                value={project?.controls.fontCategory || "All"}
+                onChange={(e) =>
+                  setControls({
+                    fontCategory: e.target
+                      .value as GenerationControls["fontCategory"],
+                  })
+                }
+              >
+                <option value="All">{t.allFonts}</option>
+                {Object.keys(FONT_CATEGORIES).map((x) => (
+                  <option key={x} value={x}>
+                    {label(x)}
+                  </option>
+                ))}
+              </select>
+              <label className="field-label" htmlFor="color-tone">
+                {t.tone}
+              </label>
+              <select
+                id="color-tone"
+                className="field-input"
+                value={project?.controls.colorTone || "All"}
+                onChange={(e) =>
+                  setControls({
+                    colorTone: e.target
+                      .value as GenerationControls["colorTone"],
+                  })
+                }
+              >
+                {COLOR_TONES.map((x) => (
+                  <option key={x} value={x}>
+                    {x === "All" ? t.allTones : label(x)}
+                  </option>
+                ))}
+              </select>
+              <label className="toggle-row">
+                <span>
+                  <strong>{t.transforms}</strong>
+                  <small>{t.transformsHint}</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={project?.controls.allowTransforms || false}
+                  onChange={(e) =>
+                    setControls({ allowTransforms: e.target.checked })
+                  }
+                />
+              </label>
+            </details>
+            <details className="studio-settings">
+              <summary>{t.projectAndBackup}</summary>
+              <div className="sidebar-heading">
+                <span>{t.project}</span>
+                <button
+                  className="small-icon"
+                  onClick={() => setShowNew(true)}
+                  aria-label={t.newProject}
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+              <div className="project-picker">
+                <select
+                  aria-label={t.projects}
+                  value={activeId}
+                  onChange={(e) => {
+                    setActiveId(e.target.value);
+                    setCompare([]);
+                    setVisible(12);
+                  }}
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="small-icon"
+                  onClick={() => setDeleteOpen(true)}
+                  aria-label={t.delete}
+                  title={t.delete}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+              {project?.id === draftId && (
+                <Button
+                  className="draft-save"
+                  onClick={() => {
+                    if (project)
+                      void saveProject(project)
+                        .then(() => {
+                          setDraftId("");
+                          setNotice(t.saved);
+                        })
+                        .catch(() => setNotice(t.error));
+                  }}
+                >
+                  {t.saveProject}
+                </Button>
+              )}
+              <label className="field-label" htmlFor="project-rename">
+                {t.rename}
+              </label>
+              <Input
+                key={project?.id}
+                id="project-rename"
+                className="field-input"
+                defaultValue={project?.name || ""}
+                maxLength={80}
+                onBlur={(e) => {
+                  const name = e.target.value.trim();
+                  if (project && name)
+                    update({
+                      ...project,
+                      name,
+                      updatedAt: new Date().toISOString(),
+                    });
+                  else e.target.value = project?.name || "";
+                }}
               />
-            </div>
-            <p className="privacy-note">{t.privacy}</p>
+              <div className="backup-actions">
+                <button onClick={exportData}>
+                  <ArrowDownToLine size={15} />
+                  {t.export}
+                </button>
+                <button onClick={() => fileRef.current?.click()}>
+                  <ArrowUpFromLine size={15} />
+                  {t.import}
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="application/json,.json"
+                  hidden
+                  aria-label={t.file}
+                  onChange={(e) => void readBackup(e.target.files?.[0])}
+                />
+              </div>
+              <p className="privacy-note">{t.privacy}</p>
+            </details>
           </aside>
           <section className="collection">
             <div className="collection-head">
               <div>
-                <div className="eyebrow">
-                  {t.results} <span className="eyebrow-slash">/</span>{" "}
-                  {view === "saved"
-                    ? t.saved.toUpperCase()
-                    : t.explore.toUpperCase()}
-                </div>
                 <h2>
                   {view === "saved" ? t.saved : t.explore}{" "}
                   <span>{String(variants.length).padStart(2, "0")}</span>
@@ -706,7 +698,6 @@ export function Studio() {
             >
               <X size={18} />
             </button>
-            <div className="eyebrow">{t.projects}</div>
             <Dialog.Title className="modal-title">{t.newProject}</Dialog.Title>
             <form
               onSubmit={(e) => {
@@ -763,7 +754,6 @@ export function Studio() {
             >
               <X size={18} />
             </button>
-            <div className="eyebrow">{t.backup}</div>
             <Dialog.Title className="modal-title">{t.importTitle}</Dialog.Title>
             <p>{t.importHint}</p>
             <p>
@@ -803,7 +793,6 @@ export function Studio() {
             >
               <X size={18} />
             </button>
-            <div className="eyebrow">{t.compare}</div>
             <Dialog.Title className="modal-title">
               {t.compareTitle}
             </Dialog.Title>
