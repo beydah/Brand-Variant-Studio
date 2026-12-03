@@ -1,21 +1,15 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Scope
 
-Brand Variant Studio is a modern, entirely client-side application. Due to the nature of local execution via modern web browsers without a persistent backend authentication layer, version support is dictated strictly by the host environment (Vite dependencies).
+The application stores projects in IndexedDB for the current browser profile and origin. There is no application account or server-side project store. Browser storage is not a substitute for a backup, and exported JSON files contain complete project data.
 
-| Version | Supported          | Runtime Vulnerabilities |
-| ------- | ------------------ | ----------------------- |
-| > 1.0.0 | :white_check_mark: | Low (Client-side Only)  |
-| < 1.0.0 | :x:                | Deprecated              |
+## Reporting a vulnerability
 
-## Storage Security
-- All user generated designs and selected brand variants, including 'Liked' configurations, are securely kept within the local browser context via **IndexedDB**. 
-- There is **no telemetry, no external database, and no server-side sync**. Your data does not leave your local machine environment, effectively nullifying traditional remote extraction vulnerabilities.
-- For local cleanup, users can purge their browser cache or utilize the developer tools `Application > IndexedDB` deletion flow.
+Please report suspected vulnerabilities privately through GitHub's **Report a vulnerability** feature for this repository, if enabled. Include the affected version or commit, impact, and a concise reproduction. Avoid including real project backup data or other personal information. Please allow time for investigation and a fix before public disclosure.
 
-## Reporting a Vulnerability
+If private vulnerability reporting is unavailable, contact the repository maintainer through a verified GitHub profile contact route and ask for a private security channel; do not post exploit details publicly.
 
-If you've spotted a core dependency vulnerability (e.g., within React, Tailwind, Vite, or html2canvas) please open a standard GitHub Issue and append the `[SECURITY]` flag to the ticket name so we can prioritize patching the lock file.
+## Dependency and release hygiene
 
-Please adhere to standard disclosure standards—do not abuse vulnerabilities or target individual contributors.
+Keep `package-lock.json` in sync with dependency changes. CI runs lint, tests, type checking, and a production build on Node.js 24. Security reports should identify the affected dependency and demonstrated impact; client-side execution does not eliminate security risk.
