@@ -4,7 +4,9 @@ Brand Variant Studio is a bilingual, browser-based workspace for exploring visua
 
 **Languages:** Türkçe and English · **Runtime:** Next.js App Router · **Storage:** browser-local IndexedDB
 
-The intended public address is [variantb.beydahsaglam.com](https://variantb.beydahsaglam.com). The custom domain is pending live verification; this is the planned URL, not a claim that it is currently available.
+[Open Brand Variant Studio](https://variantb.beydahsaglam.com)
+
+![Brand Variant Studio with brand controls and typography previews](docs/studio-preview.webp)
 
 ## Features
 
