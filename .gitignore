@@ -59,6 +59,7 @@ Icon?
 
 # Typescript
 *.tsbuildinfo
+next-env.d.ts
 
 # AI & Tooling
 .gemini/
