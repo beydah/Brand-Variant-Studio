@@ -22,6 +22,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="tr" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+      <head>
+        <link rel="ard" href="/.well-known/ard.json" />
+        <link rel="describedby" href="/llms.txt" />
+      </head>
       <body>{children}</body>
     </html>
   );
