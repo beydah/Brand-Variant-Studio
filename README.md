@@ -4,7 +4,7 @@ Brand Variant Studio is a bilingual, browser-based workspace for exploring visua
 
 **Languages:** Türkçe and English · **Runtime:** Next.js App Router · **Storage:** browser-local IndexedDB
 
-[Open Brand Variant Studio](https://variantb.beydahsaglam.com)
+[Open Brand Variant Studio](https://brand.beydahsaglam.com)
 
 ![Brand Variant Studio with brand controls and typography previews](docs/studio-preview.webp)
 
@@ -16,6 +16,12 @@ Brand Variant Studio is a bilingual, browser-based workspace for exploring visua
 - Edit and swap foreground and background colors, inspect contrast, and copy HEX values.
 - Switch between English and Turkish and use the responsive light/dark interface.
 - Export all projects to a versioned JSON backup and restore from a validated backup. Restore adds projects as new records; if an imported project ID is already in use, the studio assigns a fresh ID to preserve existing projects.
+
+## Agent access
+
+In a WebMCP-capable browser, an agent can inspect filter options, search variants, compare two variants, preview combinations, and add a favorite to the active project. Adding a favorite is idempotent. The visitor's instruction is sufficient.
+
+Remote MCP clients can connect to `https://brand.beydahsaglam.com/api/mcp` over Streamable HTTP. Use `tools/list` to discover the four stateless operations and their input schemas. Remote calls use only data the caller supplies. Browser projects and favorites remain local.
 
 ## Data and privacy
 

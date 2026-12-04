@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "com.beydahsaglam/brand-variant-studio",
+  "title": "Brand Variant Studio",
+  "version": "0.1.0",
+  "description": "List filters, preview typography and color combinations, and search or compare caller-supplied brand variants.",
+  "websiteUrl": "https://brand.beydahsaglam.com/",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://brand.beydahsaglam.com/api/mcp",
+      "supportedProtocolVersions": ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"]
+    }
+  ]
+}

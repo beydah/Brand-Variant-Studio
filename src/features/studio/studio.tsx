@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ArrowDownToLine,
   ArrowLeftRight,
   ArrowUpFromLine,
   Heart,
-  Moon,
   Plus,
-  Printer,
   SlidersHorizontal,
   Sparkles,
-  Sun,
   Trash2,
   X,
 } from "lucide-react";
@@ -27,6 +23,7 @@ import {
   contrastRatio,
   createProject,
   regenerateProject,
+  type FontCategory,
   type GenerationControls,
   type Project,
   type Variant,
@@ -41,6 +38,9 @@ import {
 } from "./storage";
 import { translations, words, type Lang } from "@/i18n/studio";
 import { VariantCard } from "./variant-card";
+import { StudioFooter, StudioHeader } from "./studio-chrome";
+import { StudioSelect } from "./studio-select";
+import { registerStudioTools } from "@/features/agents/webmcp";
 import "./studio.css";
 
 function safeGet(key: string) {
@@ -57,18 +57,23 @@ function safeSet(key: string, value: string) {
     /* Preferences are optional. */
   }
 }
+const PAGE_SIZE = 12;
+const fontCategories = Object.keys(FONT_CATEGORIES) as FontCategory[];
+
 export function Studio() {
   const [lang, setLang] = useState<Lang>("tr");
   const t = words[lang];
   const [dark, setDark] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
+  const projectsRef = useRef<Project[]>([]);
   const [activeId, setActiveId] = useState("");
   const [draftId, setDraftId] = useState("");
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<"explore" | "saved">("explore");
   const [compare, setCompare] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
-  const [visible, setVisible] = useState(12);
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [backupCollisions, setBackupCollisions] = useState(0);
   const [newName, setNewName] = useState("");
@@ -76,9 +81,17 @@ export function Studio() {
   const [backupText, setBackupText] = useState("");
   const [backupNames, setBackupNames] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
+  const loadMoreRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const project = projects.find((p) => p.id === activeId);
+  const replaceProjects = (
+    next: Project[] | ((current: Project[]) => Project[]),
+  ) => {
+    projectsRef.current =
+      typeof next === "function" ? next(projectsRef.current) : next;
+    setProjects(projectsRef.current);
+  };
   useEffect(() => {
     const storedLang = safeGet("bvs-language");
     const storedTheme = safeGet("bvs-theme");
@@ -106,7 +119,7 @@ export function Studio() {
         setDraftId(initial.id);
         items = [initial];
       }
-      setProjects(items);
+      replaceProjects(items);
       setActiveId(items[0].id);
       setReady(true);
     };
@@ -116,12 +129,14 @@ export function Studio() {
     };
   }, []);
   useEffect(() => {
-    const syncView = () =>
+    const syncView = () => {
+      setVisible(PAGE_SIZE);
       setView(
         new URLSearchParams(window.location.search).get("view") === "saved"
           ? "saved"
           : "explore",
       );
+    };
     window.addEventListener("popstate", syncView);
     return () => window.removeEventListener("popstate", syncView);
   }, []);
@@ -139,10 +154,45 @@ export function Studio() {
     return () => clearTimeout(timer);
   }, [notice]);
   const update = (next: Project) => {
-    setProjects((prev) => prev.map((p) => (p.id === next.id ? next : p)));
+    replaceProjects((prev) => prev.map((p) => (p.id === next.id ? next : p)));
     if (next.id !== draftId)
       void saveProject(next).catch(() => setNotice(t.error));
   };
+  const getActiveProject = useEffectEvent(() =>
+    projectsRef.current.find((item) => item.id === activeId),
+  );
+  const saveFavorite = useEffectEvent(async (variantId: string) => {
+    const current = projectsRef.current.find((item) => item.id === activeId);
+    if (!current?.variants.some(({ id }) => id === variantId))
+      throw new Error("Variant is unavailable.");
+
+    if (current.savedVariantIds.includes(variantId)) return;
+    const next = {
+      ...current,
+      savedVariantIds: [...current.savedVariantIds, variantId],
+      updatedAt: new Date().toISOString(),
+    };
+    replaceProjects((items) =>
+      items.map((item) => (item.id === next.id ? next : item)),
+    );
+    if (next.id === draftId) return;
+    try {
+      await saveProject(next);
+    } catch (error) {
+      replaceProjects((items) =>
+        items.map((item) => (item === next ? current : item)),
+      );
+      throw error;
+    }
+  });
+  useEffect(
+    () =>
+      registerStudioTools({
+        getActiveProject: () => getActiveProject(),
+        saveFavorite: (variantId) => saveFavorite(variantId),
+      }),
+    [],
+  );
   const setControls = (patch: Partial<GenerationControls>) => {
     if (project)
       update({
@@ -153,7 +203,7 @@ export function Studio() {
   };
   const changeView = (next: "explore" | "saved") => {
     setView(next);
-    setVisible(12);
+    setVisible(PAGE_SIZE);
     const url = new URL(window.location.href);
     if (next === "saved") url.searchParams.set("view", "saved");
     else url.searchParams.delete("view");
@@ -162,7 +212,7 @@ export function Studio() {
   const regenerate = () => {
     if (project) {
       update(regenerateProject(project, project.controls));
-      setVisible(12);
+      setFiltersOpen(false);
       setCompare([]);
       changeView("explore");
     }
@@ -213,6 +263,17 @@ export function Studio() {
           .filter((v): v is Variant => !!v)
       : project.variants.slice(0, BATCH_SIZE);
   })();
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || visible >= variants.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      setVisible((current) => Math.min(current + PAGE_SIZE, variants.length));
+    });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [visible, variants.length, activeId, view]);
   const fontQuery = (() => {
     const families = new Map<string, Set<number>>();
     for (const { fontFamily, fontWeight } of variants.slice(0, visible)) {
@@ -245,7 +306,7 @@ export function Studio() {
     const next = regenerateProject(createProject(name), DEFAULT_CONTROLS);
     try {
       await saveProject(next);
-      setProjects((p) => [next, ...p.filter((item) => item.id !== draftId)]);
+      replaceProjects((p) => [next, ...p.filter((item) => item.id !== draftId)]);
       setDraftId("");
       setActiveId(next.id);
       setNewName("");
@@ -270,8 +331,9 @@ export function Studio() {
         setDraftId(next.id);
         rest.push(next);
       }
-      setProjects(rest);
+      replaceProjects(rest);
       setActiveId(rest[0].id);
+      setVisible(PAGE_SIZE);
       setCompare([]);
     } catch {
       setNotice(t.error);
@@ -314,12 +376,17 @@ export function Studio() {
     try {
       const added = await importBackup(backupText);
       const stored = await listProjects();
-      setProjects(draftId && !added.length ? projects : stored);
+      if (!draftId || added.length) replaceProjects(stored);
       if (draftId && added.length) {
         setActiveId(added[0].id);
         setDraftId("");
-      } else if (!stored.some((p) => p.id === activeId) && stored.length)
+        setVisible(PAGE_SIZE);
+        setCompare([]);
+      } else if (!stored.some((p) => p.id === activeId) && stored.length) {
         setActiveId(stored[0].id);
+        setVisible(PAGE_SIZE);
+        setCompare([]);
+      }
       setBackupText("");
       setNotice(t.imported);
     } catch {
@@ -340,51 +407,190 @@ export function Studio() {
       : lang === "tr"
         ? translations[value] || value
         : value;
+  const controls = project?.controls ?? DEFAULT_CONTROLS;
+  const activeFilterCount =
+    Number(controls.fontCategory !== "All") +
+    Number(controls.colorTone !== "All") +
+    Number(controls.allowTransforms);
+
+  const renderSidebar = (location: "desktop" | "mobile") => (
+    <>
+      <label className="field-label" htmlFor={`brand-name-${location}`}>
+        {t.brand}
+      </label>
+      <Input
+        id={`brand-name-${location}`}
+        className="field-input"
+        value={project?.brandName || ""}
+        onChange={(e) =>
+          project &&
+          update({
+            ...project,
+            brandName: e.target.value,
+            updatedAt: new Date().toISOString(),
+          })
+        }
+        onBlur={() => {
+          if (project && !project.brandName.trim())
+            update({
+              ...project,
+              brandName: project.name,
+              updatedAt: new Date().toISOString(),
+            });
+        }}
+        placeholder={project?.name || t.projectPlaceholder}
+        maxLength={60}
+      />
+      <p className="field-hint">{t.brandHint}</p>
+      <div className="generation-filters">
+        <label className="field-label" htmlFor={`font-style-${location}`}>
+          {t.font}
+        </label>
+        <StudioSelect
+          id={`font-style-${location}`}
+          label={t.font}
+          value={controls.fontCategory}
+          options={[
+            { value: "All", label: t.allFonts },
+            ...fontCategories.map((category) => ({
+              value: category,
+              label: label(category),
+            })),
+          ]}
+          onChange={(fontCategory) => setControls({ fontCategory })}
+        />
+        <label className="field-label" htmlFor={`color-tone-${location}`}>
+          {t.tone}
+        </label>
+        <StudioSelect
+          id={`color-tone-${location}`}
+          label={t.tone}
+          value={controls.colorTone}
+          options={COLOR_TONES.map((tone) => ({
+            value: tone,
+            label: tone === "All" ? t.allTones : label(tone),
+          }))}
+          onChange={(colorTone) => setControls({ colorTone })}
+        />
+        <label className="toggle-row">
+          <span>
+            <strong>{t.transforms}</strong>
+            <small>{t.transformsHint}</small>
+          </span>
+          <input
+            type="checkbox"
+            checked={controls.allowTransforms}
+            onChange={(e) =>
+              setControls({ allowTransforms: e.target.checked })
+            }
+          />
+        </label>
+      </div>
+      <Button
+        className="generate-button"
+        onClick={regenerate}
+        disabled={!project}
+      >
+        <Sparkles size={16} />
+        {t.generate}
+      </Button>
+      <details className="studio-settings">
+        <summary>{t.projectAndBackup}</summary>
+        <div className="sidebar-heading">
+          <span>{t.project}</span>
+          <button
+            className="small-icon"
+            onClick={() => setShowNew(true)}
+            aria-label={t.newProject}
+          >
+            <Plus size={16} />
+          </button>
+        </div>
+        <div className="project-picker">
+          <StudioSelect
+            label={t.projects}
+            value={activeId}
+          options={projects.map((item) => ({
+            value: item.id,
+            label: item.name,
+          }))}
+            onChange={(id) => {
+              setActiveId(id);
+              setCompare([]);
+              setVisible(PAGE_SIZE);
+            }}
+          />
+          <button
+            className="small-icon"
+            onClick={() => setDeleteOpen(true)}
+            aria-label={t.delete}
+            title={t.delete}
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
+        {project?.id === draftId && (
+          <Button
+            className="draft-save"
+            onClick={() => {
+              if (project)
+                void saveProject(project)
+                  .then(() => {
+                    setDraftId("");
+                    setNotice(t.saved);
+                  })
+                  .catch(() => setNotice(t.error));
+            }}
+          >
+            {t.saveProject}
+          </Button>
+        )}
+        <label className="field-label" htmlFor={`project-rename-${location}`}>
+          {t.rename}
+        </label>
+        <Input
+          key={project?.id}
+          id={`project-rename-${location}`}
+          className="field-input"
+          defaultValue={project?.name || ""}
+          maxLength={80}
+          onBlur={(e) => {
+            const name = e.target.value.trim();
+            if (project && name)
+              update({
+                ...project,
+                name,
+                updatedAt: new Date().toISOString(),
+              });
+            else e.target.value = project?.name || "";
+          }}
+        />
+        <div className="backup-actions">
+          <button onClick={exportData}>
+            <ArrowDownToLine size={15} />
+            {t.export}
+          </button>
+          <button onClick={() => fileRef.current?.click()}>
+            <ArrowUpFromLine size={15} />
+            {t.import}
+          </button>
+        </div>
+        <p className="privacy-note">{t.privacy}</p>
+      </details>
+    </>
+  );
+
   return (
     <div className="studio-shell">
-      <header className="studio-header">
-        <div className="studio-header-inner">
-          <Link className="studio-logo" href="/" aria-label={t.studio}>
-            <span className="logo-mark" />
-            <span>
-              brand<span className="logo-light">/</span>studio
-            </span>
-          </Link>
-          <nav className="top-nav" aria-label={t.studio}>
-            <button
-              className={view === "explore" ? "active" : ""}
-              onClick={() => changeView("explore")}
-            >
-              {t.explore}
-            </button>
-            <button
-              className={view === "saved" ? "active" : ""}
-              onClick={() => changeView("saved")}
-            >
-              {t.saved}
-              <span className="nav-count">
-                {project?.savedVariantIds.length || 0}
-              </span>
-            </button>
-          </nav>
-          <div className="header-actions">
-            <button
-              className="icon-button language-button"
-              onClick={() => setLang(lang === "tr" ? "en" : "tr")}
-              aria-label={t.language}
-            >
-              {lang.toUpperCase()}
-            </button>
-            <button
-              className="icon-button"
-              onClick={() => setDark(!dark)}
-              aria-label={dark ? t.light : t.dark}
-            >
-              {dark ? <Sun size={17} /> : <Moon size={17} />}
-            </button>
-          </div>
-        </div>
-      </header>
+      <StudioHeader
+        lang={lang}
+        dark={dark}
+        view={view}
+        savedCount={project?.savedVariantIds.length ?? 0}
+        onViewChange={changeView}
+        onLanguageChange={() => setLang(lang === "tr" ? "en" : "tr")}
+        onThemeChange={() => setDark(!dark)}
+      />
       <main className="studio-main">
         <div className="intro-row">
           <div>
@@ -393,196 +599,36 @@ export function Studio() {
           </div>
         </div>
         <div className="workspace-grid">
-          <aside className="studio-sidebar">
-            <label className="field-label" htmlFor="brand-name">
-              {t.brand}
-            </label>
-            <Input
-              id="brand-name"
-              className="field-input"
-              value={project?.brandName || ""}
-              onChange={(e) =>
-                project &&
-                update({
-                  ...project,
-                  brandName: e.target.value,
-                  updatedAt: new Date().toISOString(),
-                })
-              }
-              onBlur={() => {
-                if (project && !project.brandName.trim())
-                  update({
-                    ...project,
-                    brandName: project.name,
-                    updatedAt: new Date().toISOString(),
-                  });
-              }}
-              placeholder={project?.name || "Your brand"}
-              maxLength={60}
-            />
-            <p className="field-hint">{t.brandHint}</p>
-            <Button
-              className="generate-button"
-              onClick={regenerate}
-              disabled={!project}
-            >
-              <Sparkles size={16} />
-              {t.generate}
-            </Button>
-            <details className="studio-settings">
-              <summary>
-                <SlidersHorizontal size={16} /> {t.type} &amp; {t.colors}
-              </summary>
-              <label className="field-label" htmlFor="font-style">
-                {t.font}
-              </label>
-              <select
-                id="font-style"
-                className="field-input"
-                value={project?.controls.fontCategory || "All"}
-                onChange={(e) =>
-                  setControls({
-                    fontCategory: e.target
-                      .value as GenerationControls["fontCategory"],
-                  })
-                }
-              >
-                <option value="All">{t.allFonts}</option>
-                {Object.keys(FONT_CATEGORIES).map((x) => (
-                  <option key={x} value={x}>
-                    {label(x)}
-                  </option>
-                ))}
-              </select>
-              <label className="field-label" htmlFor="color-tone">
-                {t.tone}
-              </label>
-              <select
-                id="color-tone"
-                className="field-input"
-                value={project?.controls.colorTone || "All"}
-                onChange={(e) =>
-                  setControls({
-                    colorTone: e.target
-                      .value as GenerationControls["colorTone"],
-                  })
-                }
-              >
-                {COLOR_TONES.map((x) => (
-                  <option key={x} value={x}>
-                    {x === "All" ? t.allTones : label(x)}
-                  </option>
-                ))}
-              </select>
-              <label className="toggle-row">
-                <span>
-                  <strong>{t.transforms}</strong>
-                  <small>{t.transformsHint}</small>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={project?.controls.allowTransforms || false}
-                  onChange={(e) =>
-                    setControls({ allowTransforms: e.target.checked })
-                  }
-                />
-              </label>
-            </details>
-            <details className="studio-settings">
-              <summary>{t.projectAndBackup}</summary>
-              <div className="sidebar-heading">
-                <span>{t.project}</span>
-                <button
-                  className="small-icon"
-                  onClick={() => setShowNew(true)}
-                  aria-label={t.newProject}
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-              <div className="project-picker">
-                <select
-                  aria-label={t.projects}
-                  value={activeId}
-                  onChange={(e) => {
-                    setActiveId(e.target.value);
-                    setCompare([]);
-                    setVisible(12);
-                  }}
-                >
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  className="small-icon"
-                  onClick={() => setDeleteOpen(true)}
-                  aria-label={t.delete}
-                  title={t.delete}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-              {project?.id === draftId && (
-                <Button
-                  className="draft-save"
-                  onClick={() => {
-                    if (project)
-                      void saveProject(project)
-                        .then(() => {
-                          setDraftId("");
-                          setNotice(t.saved);
-                        })
-                        .catch(() => setNotice(t.error));
-                  }}
-                >
-                  {t.saveProject}
-                </Button>
-              )}
-              <label className="field-label" htmlFor="project-rename">
-                {t.rename}
-              </label>
-              <Input
-                key={project?.id}
-                id="project-rename"
-                className="field-input"
-                defaultValue={project?.name || ""}
-                maxLength={80}
-                onBlur={(e) => {
-                  const name = e.target.value.trim();
-                  if (project && name)
-                    update({
-                      ...project,
-                      name,
-                      updatedAt: new Date().toISOString(),
-                    });
-                  else e.target.value = project?.name || "";
-                }}
-              />
-              <div className="backup-actions">
-                <button onClick={exportData}>
-                  <ArrowDownToLine size={15} />
-                  {t.export}
-                </button>
-                <button onClick={() => fileRef.current?.click()}>
-                  <ArrowUpFromLine size={15} />
-                  {t.import}
-                </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="application/json,.json"
-                  hidden
-                  aria-label={t.file}
-                  onChange={(e) => void readBackup(e.target.files?.[0])}
-                />
-              </div>
-              <p className="privacy-note">{t.privacy}</p>
-            </details>
+          <aside className="studio-sidebar" aria-label={t.filters}>
+            {renderSidebar("desktop")}
           </aside>
           <section className="collection">
+            <Dialog.Root open={filtersOpen} onOpenChange={setFiltersOpen}>
+              <div className="mobile-filters">
+                <Dialog.Trigger className="outline-action filter-trigger">
+                  <SlidersHorizontal size={16} aria-hidden />
+                  {t.filters}
+                  <span className="filter-count">{activeFilterCount}</span>
+                </Dialog.Trigger>
+              </div>
+              <Dialog.Portal>
+                <Dialog.Overlay className="modal-overlay" />
+                <Dialog.Content
+                  className="filter-sheet"
+                  aria-describedby={undefined}
+                >
+                  <div className="filter-sheet-header">
+                    <Dialog.Title>{t.filters}</Dialog.Title>
+                    <Dialog.Close className="small-icon" aria-label={t.close}>
+                      <X size={18} />
+                    </Dialog.Close>
+                  </div>
+                  <div className="filter-sheet-body">
+                    {renderSidebar("mobile")}
+                  </div>
+                </Dialog.Content>
+              </Dialog.Portal>
+            </Dialog.Root>
             <div className="collection-head">
               <div>
                 <h2>
@@ -598,27 +644,19 @@ export function Studio() {
               <div className="collection-actions">
                 <button
                   className="outline-action"
-                  aria-label={t.print}
-                  onClick={() => window.print()}
-                >
-                  <Printer size={15} />
-                  <span>{t.print}</span>
-                </button>
-                <button
-                  className="outline-action"
                   aria-label={t.compare}
                   onClick={() => setCompareOpen(true)}
                   disabled={selected.length !== 2}
                 >
                   <ArrowLeftRight size={15} />
-                  <span>
+                  <span className="compare-label">
                     {t.compare} {compare.length > 0 && `(${compare.length}/2)`}
                   </span>
                 </button>
               </div>
             </div>
             {!ready ? (
-              <div className="empty-state">{t.saving}</div>
+              <div className="empty-state" role="status">{t.loading}</div>
             ) : variants.length === 0 ? (
               <div className="empty-state">
                 <div className="empty-icon">
@@ -655,23 +693,26 @@ export function Studio() {
                   ))}
                 </div>
                 {visible < variants.length && (
-                  <button
-                    className="show-more"
-                    onClick={() => setVisible((n) => n + 12)}
-                  >
-                    {t.showMore} <span>↓</span>
-                  </button>
+                  <div
+                    ref={loadMoreRef}
+                    className="load-more-sentinel"
+                    aria-hidden="true"
+                  />
                 )}
               </>
             )}
           </section>
         </div>
-        <footer className="studio-footer">
-          <span>brand/studio</span>
-          <span>{t.subtitle}</span>
-          <span>© {new Date().getFullYear()}</span>
-        </footer>
+        <StudioFooter lang={lang} />
       </main>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        aria-label={t.file}
+        onChange={(event) => void readBackup(event.target.files?.[0])}
+      />
       {notice && (
         <div className="toast" role="status">
           {notice}
@@ -819,10 +860,6 @@ export function Studio() {
                 </div>
               ))}
             </div>
-            <button className="outline-action" onClick={() => window.print()}>
-              <Printer size={15} />
-              {t.print}
-            </button>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

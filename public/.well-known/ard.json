@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:brand.beydahsaglam.com:brand-variant-studio:mcp",
+      "displayName": "Brand Variant Studio MCP",
+      "type": "application/mcp-server-card+json",
+      "url": "https://brand.beydahsaglam.com/.well-known/mcp-server-card.json",
+      "description": "Preview typography and color combinations, inspect available filters, and search or compare supplied brand variants.",
+      "representativeQueries": [
+        "Preview muted palettes and serif typography for a brand name.",
+        "Compare the text contrast and typography of two brand variants.",
+        "Find available font families and filter brand variants by font category.",
+        "Bir marka adı için renk ve tipografi seçeneklerini önizle."
+      ]
+    }
+  ]
+}
