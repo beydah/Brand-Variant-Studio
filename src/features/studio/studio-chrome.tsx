@@ -28,7 +28,7 @@ export function StudioHeader({ lang, dark, view, savedCount, onViewChange, onLan
           <button className={view === "saved" ? "active" : ""} onClick={() => onViewChange("saved")}>{t.saved} <small>{savedCount}</small></button>
         </nav>
         <div className="brand-header-actions">
-          <button onClick={onLanguageChange} aria-label={t.language}>{lang.toUpperCase()}</button>
+          <button onClick={onLanguageChange} aria-label={lang.toUpperCase() + " - " + t.language}>{lang.toUpperCase()}</button>
           <button onClick={onThemeChange} aria-label={dark ? t.light : t.dark}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
         </div>
       </div>

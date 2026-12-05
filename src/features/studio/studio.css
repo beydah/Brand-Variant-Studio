@@ -873,3 +873,24 @@ input:focus-visible {
     min-height: 40px;
   }
 }
+
+.workspace-grid {
+  min-block-size: 100svh;
+}
+
+.variant-title p,
+.color-field > span,
+.contrast-row,
+.toggle-row small {
+  color: #686b70;
+}
+
+.dark .variant-title p,
+.dark .color-field > span,
+.dark .contrast-row,
+.dark .toggle-row small {
+  color: #aaa;
+}
+
+.contrast-good { color: #426849; }
+.contrast-low { color: #805a2b; }
