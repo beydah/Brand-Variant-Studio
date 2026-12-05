@@ -59,7 +59,12 @@ function safeSet(key: string, value: string) {
 }
 const INITIAL_PAGE_SIZE = 6;
 const PAGE_SIZE = 12;
+const ENTRY_STAGGER_MS = 38;
 const fontCategories = Object.keys(FONT_CATEGORIES) as FontCategory[];
+
+function galleryEntryDelays(variants: Variant[]) {
+  return new Map(variants.map(({ id }, index) => [id, index * ENTRY_STAGGER_MS]));
+}
 
 export function Studio() {
   const [lang, setLang] = useState<Lang>("tr");
@@ -74,6 +79,7 @@ export function Studio() {
   const [compare, setCompare] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [visible, setVisible] = useState(INITIAL_PAGE_SIZE);
+  const [entryDelays, setEntryDelays] = useState(() => new Map<string, number>());
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [backupCollisions, setBackupCollisions] = useState(0);
@@ -119,6 +125,8 @@ export function Studio() {
           DEFAULT_CONTROLS,
         );
         setDraftId(initial.id);
+        if (view !== "saved")
+          setEntryDelays(galleryEntryDelays(initial.variants.slice(0, INITIAL_PAGE_SIZE)));
         items = [initial];
       }
       replaceProjects(items);
@@ -133,6 +141,7 @@ export function Studio() {
   useEffect(() => {
     const syncView = () => {
       setVisible(INITIAL_PAGE_SIZE);
+      setEntryDelays(new Map());
       setView(
         new URLSearchParams(window.location.search).get("view") === "saved"
           ? "saved"
@@ -206,6 +215,7 @@ export function Studio() {
   const changeView = (next: "explore" | "saved") => {
     setView(next);
     setVisible(INITIAL_PAGE_SIZE);
+    setEntryDelays(new Map());
     const url = new URL(window.location.href);
     if (next === "saved") url.searchParams.set("view", "saved");
     else url.searchParams.delete("view");
@@ -213,10 +223,12 @@ export function Studio() {
   };
   const regenerate = () => {
     if (project) {
-      update(regenerateProject(project, project.controls));
+      const next = regenerateProject(project, project.controls);
+      update(next);
       setFiltersOpen(false);
       setCompare([]);
       changeView("explore");
+      setEntryDelays(galleryEntryDelays(next.variants.slice(0, INITIAL_PAGE_SIZE)));
     }
   };
   const toggleSaved = (id: string) => {
@@ -265,13 +277,19 @@ export function Studio() {
           .filter((v): v is Variant => !!v)
       : project.variants.slice(0, BATCH_SIZE);
   })();
+  const revealNextPage = useEffectEvent(() => {
+    const next = Math.min(visible + PAGE_SIZE, variants.length);
+    const delays = galleryEntryDelays(variants.slice(visible, next));
+    setEntryDelays((current) => new Map([...current, ...delays]));
+    setVisible(next);
+  });
   useEffect(() => {
     const sentinel = loadMoreRef.current;
     if (!sentinel || visible >= variants.length) return;
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      setVisible((current) => Math.min(current + PAGE_SIZE, variants.length));
+      revealNextPage();
     });
     observer.observe(sentinel);
     return () => observer.disconnect();
@@ -315,6 +333,7 @@ export function Studio() {
       setShowNew(false);
       setCompare([]);
       changeView("explore");
+      setEntryDelays(galleryEntryDelays(next.variants.slice(0, INITIAL_PAGE_SIZE)));
     } catch {
       setNotice(t.error);
     }
@@ -325,12 +344,15 @@ export function Studio() {
     try {
       if (project.id !== draftId) await deleteProject(project.id);
       const rest = projects.filter((p) => p.id !== project.id);
+      setEntryDelays(new Map());
       if (!rest.length) {
         const next = regenerateProject(
           createProject("My brand"),
           DEFAULT_CONTROLS,
         );
         setDraftId(next.id);
+        if (view === "explore")
+          setEntryDelays(galleryEntryDelays(next.variants.slice(0, INITIAL_PAGE_SIZE)));
         rest.push(next);
       }
       replaceProjects(rest);
@@ -390,6 +412,7 @@ export function Studio() {
         setActiveId(added[0].id);
         setDraftId("");
         setVisible(INITIAL_PAGE_SIZE);
+        setEntryDelays(new Map());
         setCompare([]);
       }
       setBackupText("");
@@ -525,6 +548,7 @@ export function Studio() {
               setActiveId(id);
               setCompare([]);
               setVisible(INITIAL_PAGE_SIZE);
+              setEntryDelays(new Map());
             }}
           />
           <button
@@ -689,6 +713,7 @@ export function Studio() {
                       variant={v}
                       lang={lang}
                       brand={project?.brandName || "Brand"}
+                      entryDelay={entryDelays.get(v.id)}
                       saved={project?.savedVariantIds.includes(v.id) || false}
                       comparing={compare.includes(v.id)}
                       t={t}

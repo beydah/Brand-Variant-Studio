@@ -3,6 +3,8 @@ export type Lang = "tr" | "en";
 export const words = {
   en: {
     studio: "Brand studio",
+    footerProduct: "Explore typography and color for your brand.",
+    footerCredit: "Made by",
     subtitle: "A little space for big ideas.",
     explore: "Explore",
     filters: "Filters",
@@ -105,6 +107,8 @@ export const words = {
   },
   tr: {
     studio: "Marka stüdyosu",
+    footerProduct: "Markan için tipografi ve renkleri keşfet.",
+    footerCredit: "Tasarlayan:",
     subtitle: "Büyük fikirler için küçük bir alan.",
     explore: "Keşfet",
     filters: "Filtreler",
