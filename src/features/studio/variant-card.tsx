@@ -1,11 +1,26 @@
 import { ArrowLeftRight, Check, Copy, Heart, RefreshCw } from "lucide-react";
+import type { CSSProperties } from "react";
 import { translations, type Lang, type words } from "@/i18n/studio";
 import { contrastRatio, type Variant } from "./model";
+
+function animateToggle(button: HTMLButtonElement, selected: boolean) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  button.animate(
+    [
+      { transform: "scale(0.92)" },
+      { transform: `scale(${selected ? 1.16 : 1.05})` },
+      { transform: "scale(1)" },
+    ],
+    { duration: 280, easing: "cubic-bezier(0.2, 0.75, 0.3, 1)" },
+  );
+}
 
 export function VariantCard({
   variant: v,
   lang,
   brand,
+  entryDelay,
   saved,
   comparing,
   t,
@@ -17,6 +32,7 @@ export function VariantCard({
   variant: Variant;
   lang: Lang;
   brand: string;
+  entryDelay?: number;
   saved: boolean;
   comparing: boolean;
   t: typeof words.en;
@@ -27,14 +43,20 @@ export function VariantCard({
 }) {
   const ratio = contrastRatio(v.bgHex, v.textHex);
   return (
-    <article className="variant-card">
+    <article
+      className={entryDelay === undefined ? "variant-card" : "variant-card variant-card-enter"}
+      style={entryDelay === undefined ? undefined : ({ "--entry-delay": `${entryDelay}ms` } as CSSProperties)}
+    >
       <div
         className="variant-preview"
         style={{ backgroundColor: v.bgHex, color: v.textHex }}
       >
         <button
           className={`heart-button ${saved ? "is-saved" : ""}`}
-          onClick={onSave}
+          onClick={(event) => {
+            onSave();
+            animateToggle(event.currentTarget, !saved);
+          }}
           aria-label={saved ? t.saved : t.save}
           aria-pressed={saved}
         >
@@ -64,7 +86,10 @@ export function VariantCard({
           </div>
           <button
             className={`compare-toggle ${comparing ? "selected" : ""}`}
-            onClick={onCompare}
+            onClick={(event) => {
+              onCompare();
+              animateToggle(event.currentTarget, !comparing);
+            }}
             aria-label={t.compare}
             aria-pressed={comparing}
             title={t.compare}
