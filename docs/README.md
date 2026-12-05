@@ -55,4 +55,3 @@ The studio requests preview font styles from Google Fonts. A compatible browser 
 ## License
 
 [MIT](../LICENSE)
-
