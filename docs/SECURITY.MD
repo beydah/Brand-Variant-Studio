@@ -2,7 +2,9 @@
 
 ## Scope
 
-The application stores projects in IndexedDB for the current browser profile and origin. There is no application account or server-side project store. Browser storage is not a substitute for a backup, and exported JSON files contain complete project data.
+The application stores projects in IndexedDB for the current browser profile and origin. Exported JSON files contain complete project data. The studio loads preview font styles from Google Fonts using font families and weights derived from the displayed variants.
+
+WebMCP tools can read variant data from the active browser project and add an existing variant to favorites. Remote MCP processes the text and variant records provided in each request. See the [agent tool guide](agent-tools.md) for the scope of each interface.
 
 ## Reporting a vulnerability
 

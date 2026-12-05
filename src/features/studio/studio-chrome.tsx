@@ -1,4 +1,5 @@
-import { Moon, Sun } from "lucide-react";
+import Image from "next/image";
+import { ArrowUp, ArrowUpRight, CodeXml, Link2, Moon, Sun } from "lucide-react";
 import { words, type Lang } from "@/i18n/studio";
 import "./studio-chrome.css";
 
@@ -36,16 +37,45 @@ export function StudioHeader({ lang, dark, view, savedCount, onViewChange, onLan
 }
 
 export function StudioFooter({ lang }: { lang: Lang }) {
-  const tr = lang === "tr";
   const t = words[lang];
+  const prefix = lang === "en" ? "/en" : "";
+  const url = (path: string) => `${site}${prefix}${path}`;
+  const navigation = [
+    ["", t.footerHome], ["/agent", "Agent"], ["/apps", t.footerApps],
+    ["/blog", "Blog"], ["/about", t.footerAbout], ["/contact", t.contact],
+  ];
   return (
     <footer className="brand-footer">
-      <p>{t.signature}</p>
-      <nav aria-label={t.footerNavigation}>
-        <a href={`${site}${tr ? "" : "/en"}/projects/brand-variant-studio`}>{t.projectDetails}</a>
-        <a href={`${site}${tr ? "/uygulamalar" : "/en/apps"}`}>{t.otherApps}</a>
-        <a href={`${site}${tr ? "/iletisim" : "/en/contact"}`}>{t.contact}</a>
-      </nav>
+      <div className="brand-footer-invitation">
+        <div><h2>{t.footerHello}</h2><p>{t.footerIntro}</p></div>
+        <a className="brand-footer-contact" href={url("/contact")}>{t.contact}<ArrowUpRight size={22} /></a>
+      </div>
+      <div className="brand-footer-grid">
+        <div className="brand-footer-column">
+          <div className="brand-footer-identity">
+            <Image src="/beydah-portrait.webp" alt="Beydah Sağlam" width={44} height={44} />
+            <div><a className="brand-wordmark" href={url("")}>beydahsaglam<span>.</span></a><p>{t.signature}</p></div>
+          </div>
+          <span className="brand-footer-status"><span aria-hidden="true" />{t.footerStatus}</span>
+          <a className="brand-footer-mail" href="mailto:hello@beydahsaglam.com">hello@beydahsaglam.com</a>
+          <div className="brand-footer-social">
+            <a href="https://github.com/beydah" target="_blank" rel="noreferrer"><CodeXml size={14} /> GitHub <ArrowUpRight size={12} /></a>
+            <a href="https://www.linkedin.com/in/beydah/" target="_blank" rel="noreferrer"><Link2 size={14} /> LinkedIn <ArrowUpRight size={12} /></a>
+          </div>
+        </div>
+        <div className="brand-footer-column">
+          <h3>{t.footerNavigationTitle}</h3>
+          <nav aria-label={t.footerNavigation}>{navigation.map(([path, label]) => <a href={url(path)} key={path}>{label}</a>)}</nav>
+        </div>
+        <div className="brand-footer-column">
+          <h3>{t.footerRecent}</h3><a href={url("/blog")}>Blog</a>
+        </div>
+        <div className="brand-footer-qr"><a href={url("")} aria-label={t.footerVisit}><Image src="/site-qr.svg" alt="" width={104} height={104} /></a></div>
+      </div>
+      <div className="brand-footer-bottom">
+        <div>© {new Date().getFullYear()} beydahsaglam. <span>•</span> {t.signature}</div>
+        <div className="brand-footer-bottom-links"><a href={url("/privacy")}>{t.footerPrivacy}</a><a href={url("/kvkk")}>{t.footerData}</a><a href={`${site}/feed.xml`}>RSS</a><a className="brand-footer-top" href="#top" aria-label={t.footerTop}><ArrowUp size={16} /></a></div>
+      </div>
     </footer>
   );
 }
