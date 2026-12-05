@@ -4,7 +4,7 @@ Explore typography and color directions for a brand. Preview your name in 100 co
 
 [Open the studio](https://brand.beydahsaglam.com) · [Run locally](#run-locally) · [Connect an agent](agent-tools.md)
 
-![Brand Variant Studio showing typography and palette previews](studio-preview.webp)
+![Brand Variant Studio demo from entering a brand name to comparing and saving a favorite variant](studio-demo.gif)
 
 **100 variants per batch** · **Two-up comparison** · **Browser-local projects**
 
@@ -55,3 +55,4 @@ The studio requests preview font styles from Google Fonts. A compatible browser 
 ## License
 
 [MIT](../LICENSE)
+
