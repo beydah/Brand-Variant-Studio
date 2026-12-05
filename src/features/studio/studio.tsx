@@ -57,6 +57,7 @@ function safeSet(key: string, value: string) {
     /* Preferences are optional. */
   }
 }
+const INITIAL_PAGE_SIZE = 6;
 const PAGE_SIZE = 12;
 const fontCategories = Object.keys(FONT_CATEGORIES) as FontCategory[];
 
@@ -72,7 +73,7 @@ export function Studio() {
   const [view, setView] = useState<"explore" | "saved">("explore");
   const [compare, setCompare] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
-  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [visible, setVisible] = useState(INITIAL_PAGE_SIZE);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [backupCollisions, setBackupCollisions] = useState(0);
@@ -130,7 +131,7 @@ export function Studio() {
   }, []);
   useEffect(() => {
     const syncView = () => {
-      setVisible(PAGE_SIZE);
+      setVisible(INITIAL_PAGE_SIZE);
       setView(
         new URLSearchParams(window.location.search).get("view") === "saved"
           ? "saved"
@@ -203,7 +204,7 @@ export function Studio() {
   };
   const changeView = (next: "explore" | "saved") => {
     setView(next);
-    setVisible(PAGE_SIZE);
+    setVisible(INITIAL_PAGE_SIZE);
     const url = new URL(window.location.href);
     if (next === "saved") url.searchParams.set("view", "saved");
     else url.searchParams.delete("view");
@@ -333,7 +334,7 @@ export function Studio() {
       }
       replaceProjects(rest);
       setActiveId(rest[0].id);
-      setVisible(PAGE_SIZE);
+      setVisible(INITIAL_PAGE_SIZE);
       setCompare([]);
     } catch {
       setNotice(t.error);
@@ -380,11 +381,11 @@ export function Studio() {
       if (draftId && added.length) {
         setActiveId(added[0].id);
         setDraftId("");
-        setVisible(PAGE_SIZE);
+        setVisible(INITIAL_PAGE_SIZE);
         setCompare([]);
       } else if (!stored.some((p) => p.id === activeId) && stored.length) {
         setActiveId(stored[0].id);
-        setVisible(PAGE_SIZE);
+        setVisible(INITIAL_PAGE_SIZE);
         setCompare([]);
       }
       setBackupText("");
@@ -517,7 +518,7 @@ export function Studio() {
             onChange={(id) => {
               setActiveId(id);
               setCompare([]);
-              setVisible(PAGE_SIZE);
+              setVisible(INITIAL_PAGE_SIZE);
             }}
           />
           <button
