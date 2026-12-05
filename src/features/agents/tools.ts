@@ -34,6 +34,7 @@ function fields(input: unknown, allowed: readonly string[]) {
 
 const fontCategories = ['All', ...Object.keys(FONT_CATEGORIES)];
 const hexPattern = '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$';
+const validHex = new RegExp(hexPattern);
 const hexSchema = { type: 'string', pattern: hexPattern };
 const idSchema = { type: 'string', minLength: 1, maxLength: 200 };
 const limitSchema = { type: 'integer', minimum: 1, maximum: 100, default: 12 };
@@ -97,8 +98,8 @@ function readVariant(value: unknown): Variant {
     || typeof fontFamily !== 'string'
     || !(FONT_CATEGORIES[fontCategory as Variant['fontCategory']] as readonly string[]).includes(fontFamily)
     || typeof fontWeight !== 'number' || !FONT_WEIGHTS.some((weight) => weight === fontWeight)
-    || typeof bgHex !== 'string' || !new RegExp(hexPattern).test(bgHex)
-    || typeof textHex !== 'string' || !new RegExp(hexPattern).test(textHex)
+    || typeof bgHex !== 'string' || !validHex.test(bgHex)
+    || typeof textHex !== 'string' || !validHex.test(textHex)
     || (contrastScore !== undefined && (typeof contrastScore !== 'number' || !Number.isFinite(contrastScore)))) {
     throw new ToolInputError('Provide a studio variant with supported typography and hexadecimal colors.');
   }
@@ -166,7 +167,7 @@ export function createStudioTools(getActiveProject?: () => ActiveProject | undef
       annotations: readOnly,
       execute(input) {
         fields(input, []);
-        return { fontCategories, fontsByCategory: FONT_CATEGORIES, colorTones: COLOR_TONES };
+        return { fontCategories: [...fontCategories], fontsByCategory: structuredClone(FONT_CATEGORIES), colorTones: [...COLOR_TONES] };
       },
     },
     {
@@ -197,10 +198,11 @@ export function createStudioTools(getActiveProject?: () => ActiveProject | undef
         }
         if (getActiveProject && !project) throw new ToolInputError('Open a project to search its variants.');
         const candidates = project?.variants ?? (args.variants === undefined ? [] : resolveVariants(args, undefined, 0, 100));
+        const favorites = args.favoritesOnly ? new Set(project?.savedVariantIds) : undefined;
         const variants = candidates.filter((variant) =>
           (filters.fontCategory === 'All' || variant.fontCategory === filters.fontCategory)
           && variant.fontFamily.toLowerCase().includes(query)
-          && (!args.favoritesOnly || project?.savedVariantIds.includes(variant.id)));
+          && (!favorites || favorites.has(variant.id)));
         return { source: project ? 'active_project' : 'supplied', total: variants.length, variants: variants.slice(0, limit) };
       },
     },
@@ -237,8 +239,8 @@ export function createStudioTools(getActiveProject?: () => ActiveProject | undef
         const limit = args.limit === undefined ? 6 : readLimit(args.limit);
         if (limit > 12) throw new ToolInputError('Preview limit must be from 1 to 12.');
         const variants = args.variants === undefined && args.variantIds === undefined
-          ? generateVariants(filters).slice(0, limit)
-          : resolveVariants(args, project, 1, 12);
+          ? generateVariants(filters, limit)
+          : resolveVariants(args, project, 1, 12).slice(0, args.limit === undefined ? undefined : limit);
         return {
           variants,
           previews: variants.map(({ id, fontFamily, fontWeight, bgHex, textHex, styles }) => ({

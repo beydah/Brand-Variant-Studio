@@ -63,6 +63,8 @@ test('backup serialization carries the supported format and parsed projects are 
   assert.equal(parsed.name, project.name);
   assert.equal(parsed.savedVariantIds[0], project.savedVariantIds[0]);
   assert.ok(Math.abs(parsed.variants[0].contrastScore - contrastRatio(parsed.variants[0].bgHex, parsed.variants[0].textHex)) < 1e-10);
+  const [legacy] = parseBackup(serializeBackup([{ ...project, brandName: '   ' }]));
+  assert.equal(legacy.brandName, project.name);
 
   for (const [source, message] of [
     ['not json', /could not be read as JSON/],

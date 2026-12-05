@@ -142,8 +142,8 @@ export function generateTypography(controls: GenerationControls) {
   };
 }
 
-export function generateVariants(controls: GenerationControls = DEFAULT_CONTROLS): Variant[] {
-  return Array.from({ length: BATCH_SIZE }, () => ({
+export function generateVariants(controls: GenerationControls = DEFAULT_CONTROLS, count = BATCH_SIZE): Variant[] {
+  return Array.from({ length: count }, () => ({
     id: createId(),
     ...generateTypography(controls),
     ...generatePalette(controls.colorTone),

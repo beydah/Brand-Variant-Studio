@@ -12,6 +12,7 @@ const toolDefinitions = tools.map(({ name, title, description, inputSchema, anno
   name, title, description, inputSchema, annotations,
 }));
 const maxBodyBytes = 32 * 1024;
+class BodyTooLargeError extends Error {}
 
 type RpcId = string | number | null;
 const headers = { 'Cache-Control': 'no-store' };
@@ -49,8 +50,8 @@ async function readBody(request: Request) {
       if (done) break;
       received += value.byteLength;
       if (received > maxBodyBytes) {
-        await reader.cancel();
-        throw new RangeError();
+        void reader.cancel().catch(() => {});
+        throw new BodyTooLargeError();
       }
       body += decoder.decode(value, { stream: true });
     }
@@ -80,12 +81,13 @@ export async function POST(request: Request) {
   try {
     body = await readBody(request);
   } catch (error) {
-    if (error instanceof RangeError) return fail(null, -32600, 'Request body is too large.', 413);
+    if (error instanceof BodyTooLargeError) return fail(null, -32600, 'Request body is too large.', 413);
     return fail(null, -32700, 'Invalid JSON.', 400);
   }
 
   if (!isRecord(body) || body.jsonrpc !== '2.0' || typeof body.method !== 'string'
-    || (body.id !== undefined && typeof body.id !== 'string' && typeof body.id !== 'number')) {
+    || (body.id !== undefined && typeof body.id !== 'string'
+      && (typeof body.id !== 'number' || !Number.isFinite(body.id)))) {
     return fail(null, -32600, 'Invalid JSON-RPC request.', 400);
   }
   const { id = null, method } = body as { id?: string | number; method: string };

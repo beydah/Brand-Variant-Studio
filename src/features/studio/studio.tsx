@@ -80,6 +80,7 @@ export function Studio() {
   const [newName, setNewName] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [backupText, setBackupText] = useState("");
+  const importingBackup = useRef(false);
   const [backupNames, setBackupNames] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -156,7 +157,7 @@ export function Studio() {
   }, [notice]);
   const update = (next: Project) => {
     replaceProjects((prev) => prev.map((p) => (p.id === next.id ? next : p)));
-    if (next.id !== draftId)
+    if (next.id !== draftId && next.brandName.trim())
       void saveProject(next).catch(() => setNotice(t.error));
   };
   const getActiveProject = useEffectEvent(() =>
@@ -374,17 +375,20 @@ export function Studio() {
     if (fileRef.current) fileRef.current.value = "";
   };
   const doImport = async () => {
+    if (importingBackup.current) return;
+    importingBackup.current = true;
     try {
       const added = await importBackup(backupText);
-      const stored = await listProjects();
-      if (!draftId || added.length) replaceProjects(stored);
-      if (draftId && added.length) {
+      if (added.length) {
+        replaceProjects((current) =>
+          [...current.filter((item) => item.id !== draftId), ...added].sort(
+            (first, second) => second.updatedAt.localeCompare(first.updatedAt),
+          ),
+        );
+      }
+      if (added.length && (draftId || !projectsRef.current.some((item) => item.id === activeId))) {
         setActiveId(added[0].id);
         setDraftId("");
-        setVisible(INITIAL_PAGE_SIZE);
-        setCompare([]);
-      } else if (!stored.some((p) => p.id === activeId) && stored.length) {
-        setActiveId(stored[0].id);
         setVisible(INITIAL_PAGE_SIZE);
         setCompare([]);
       }
@@ -392,6 +396,8 @@ export function Studio() {
       setNotice(t.imported);
     } catch {
       setNotice(t.invalid);
+    } finally {
+      importingBackup.current = false;
     }
   };
   const copy = async (value: string) => {
