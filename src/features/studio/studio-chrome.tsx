@@ -20,12 +20,10 @@ export function StudioHeader({ lang, dark, view, savedCount, onViewChange, onLan
   return (
     <header className="brand-header">
       <div className="brand-header-inner">
-        <a className="brand-wordmark" href={`${site}${lang === "en" ? "/en" : "/"}`}>beydahsaglam<span>.</span></a>
-        <span className="brand-divider" aria-hidden="true">/</span>
-        <span className="brand-product">Brand Variant Studio</span>
+        <a className="brand-wordmark brand-header-identity" href={`${site}${lang === "en" ? "/en" : "/"}`}><Image src="/beydah-portrait.webp" alt="" width={34} height={34} priority />beydahsaglam<span>.</span></a>
         <nav className="brand-studio-nav" aria-label={t.studio}>
-          <button className={view === "explore" ? "active" : ""} onClick={() => onViewChange("explore")}>{t.explore}</button>
-          <button className={view === "saved" ? "active" : ""} onClick={() => onViewChange("saved")}>{t.saved} <small>{savedCount}</small></button>
+          <button aria-current={view === "explore" ? "page" : undefined} className={view === "explore" ? "active" : ""} onClick={() => onViewChange("explore")}>{t.explore}</button>
+          <button aria-current={view === "saved" ? "page" : undefined} className={view === "saved" ? "active" : ""} onClick={() => onViewChange("saved")}>{t.saved} <small>{savedCount}</small></button>
         </nav>
         <div className="brand-header-actions">
           <button onClick={onLanguageChange} aria-label={lang.toUpperCase() + " - " + t.language}>{lang.toUpperCase()}</button>
@@ -57,7 +55,7 @@ export function StudioFooter({ lang }: { lang: Lang }) {
             <div><a className="brand-wordmark" href={url("")}>beydahsaglam<span>.</span></a><p>{t.signature}</p></div>
           </div>
           <span className="brand-footer-status"><span aria-hidden="true" />{t.footerStatus}</span>
-          <a className="brand-footer-mail" href="mailto:hello@beydahsaglam.com">hello@beydahsaglam.com</a>
+          <a className="brand-footer-mail" href="mailto:work@beydahsaglam.com">work@beydahsaglam.com</a>
           <div className="brand-footer-social">
             <a href="https://github.com/beydah" target="_blank" rel="noreferrer"><CodeXml size={14} /> GitHub <ArrowUpRight size={12} /></a>
             <a href="https://www.linkedin.com/in/beydah/" target="_blank" rel="noreferrer"><Link2 size={14} /> LinkedIn <ArrowUpRight size={12} /></a>

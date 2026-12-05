@@ -57,6 +57,7 @@ test('remote samples can be compared and previewed using only supplied inputs', 
   assert.equal(comparison.contrastDifference, Math.abs(variants[0].contrastScore - variants[1].contrastScore));
   const { structuredContent: { previews } } = await call('preview_variants', { variants, text: 'Brand test' });
   assert.ok(previews.every(({ text }) => text === 'Brand test'));
+  assert.equal((await call('preview_variants', { variants, text: 'Brand test', limit: 1 })).structuredContent.previews.length, 1);
   assert.equal((await call('search_variants', { limit: 101 })).isError, true);
   assert.equal((await call('preview_variants', { variantIds: [variants[0].id], text: 'Brand test' })).isError, true);
 });
@@ -88,4 +89,7 @@ test('WebMCP registers the browser-only favorite tool and observes project chang
   assert.equal((await registered.get('preview_variants').execute({ variantIds: [variant.id] })).previews[0].text, 'Local Brand');
   cleanup();
   assert.ok(signals.every((signal) => signal.aborted));
+  assert.deepEqual(await registered.get('add_favorite').execute({ variantId: variant.id }), {
+    error: 'This studio tool is no longer available.',
+  });
 });

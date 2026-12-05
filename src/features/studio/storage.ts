@@ -78,7 +78,7 @@ function parseProject(value: unknown, path: string): Project {
   if (!isRecord(value)
     || !isNonEmptyString(value.id)
     || !isNonEmptyString(value.name)
-    || !isNonEmptyString(value.brandName)
+    || typeof value.brandName !== 'string'
     || !isTimestamp(value.createdAt)
     || !isTimestamp(value.updatedAt)
     || !isControls(value.controls)
@@ -100,7 +100,7 @@ function parseProject(value: unknown, path: string): Project {
   return {
     id: value.id,
     name: value.name.trim(),
-    brandName: value.brandName.trim(),
+    brandName: value.brandName.trim() || value.name.trim(),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
     controls: {
@@ -191,18 +191,22 @@ export async function listProjects(): Promise<Project[]> {
     const request = store.getAll();
     request.onsuccess = () => setResult(request.result);
   });
-  return projects.sort((first, second) => second.updatedAt.localeCompare(first.updatedAt));
+  return projects.map(withValidBrandName).sort((first, second) => second.updatedAt.localeCompare(first.updatedAt));
 }
 
 export function readProject(id: string) {
   return transact<Project | undefined>('readonly', (store, setResult) => {
     const request = store.get(id);
-    request.onsuccess = () => setResult(request.result);
+    request.onsuccess = () => setResult(request.result && withValidBrandName(request.result));
   });
 }
 
+function withValidBrandName(project: Project) {
+  return project.brandName.trim() ? project : { ...project, brandName: project.name };
+}
+
 export function saveProject(project: Project) {
-  return transact<void>('readwrite', (store) => { store.put(project); });
+  return transact<void>('readwrite', (store) => { store.put(withValidBrandName(project)); });
 }
 
 export function deleteProject(id: string) {

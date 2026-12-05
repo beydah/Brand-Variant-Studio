@@ -32,6 +32,7 @@ export function registerStudioTools({
         ...tool,
         async execute(input) {
           try {
+            if (lifecycle.signal.aborted) throw new ToolInputError('This studio tool is no longer available.');
             return await tool.execute(input);
           } catch (error) {
             return { error: error instanceof ToolInputError ? error.message : 'The studio could not complete this action.' };
@@ -39,8 +40,7 @@ export function registerStudioTools({
         },
       }, { signal: lifecycle.signal });
       if (registration) await registration;
-      if (lifecycle.signal.aborted) context.unregisterTool?.(tool.name);
-      else registered.add(tool.name);
+      if (!lifecycle.signal.aborted) registered.add(tool.name);
     } catch {
       // An unavailable browser tool must not interrupt the studio.
     }

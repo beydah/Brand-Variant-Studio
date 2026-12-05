@@ -2,7 +2,7 @@
 
 ## Project purpose
 
-Brand Variant Studio is a Turkish/English brand-identity exploration studio. Read the root [README](README.md), [design system](docs/design-system.md), and relevant feature implementation before changing behavior. Preserve user-facing behavior and persisted data semantics.
+Brand Variant Studio is a Turkish/English brand-identity exploration studio. Read the [README](docs/README.md), [design system](docs/design-system.md), and relevant feature implementation before changing behavior. Preserve user-facing behavior and persisted data semantics.
 
 ## Stack and boundaries
 

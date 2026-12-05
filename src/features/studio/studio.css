@@ -2,7 +2,7 @@
   min-height: 100vh;
   background: #f9fafb;
   color: #171717;
-  font-family: var(--font-geist), Arial, sans-serif;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
 }
 .dark .studio-shell {
   background: #111;
@@ -656,12 +656,12 @@
 }
 .studio-shell {
   background-color: #f9fafb;
-  background-image: radial-gradient(#dfe3ea 0.65px, transparent 0.65px);
-  background-size: 18px 18px;
+  background-image: radial-gradient(#e5e8ee 0.7px, transparent 0.7px);
+  background-size: 16px 16px;
 }
 .dark .studio-shell {
-  background-color: #111;
-  background-image: radial-gradient(#30343b 0.65px, transparent 0.65px);
+  background-color: #121212;
+  background-image: radial-gradient(#343434 0.7px, transparent 0.7px);
 }
 .intro-row h1 {
   margin-top: 0;

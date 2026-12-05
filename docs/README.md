@@ -2,9 +2,11 @@
 
 Explore typography and color directions for a brand. Preview your name in 100 combinations, save a shortlist, and compare two variants side by side.
 
-[Open the studio](https://brand.beydahsaglam.com) · [Run locally](#run-locally) · [Connect an agent](docs/agent-tools.md)
+[Open the studio](https://brand.beydahsaglam.com) · [Run locally](#run-locally) · [Connect an agent](agent-tools.md)
 
-![Brand Variant Studio showing typography and palette previews](docs/studio-preview.webp)
+![Brand Variant Studio showing typography and palette previews](studio-preview.webp)
+
+**100 variants per batch** · **Two-up comparison** · **Browser-local projects**
 
 ## Explore a brand
 
@@ -39,17 +41,17 @@ npm run build
 
 Projects and favorites live in IndexedDB in the current browser profile and origin. Clearing site data can remove projects. JSON backups contain complete project records, including names, settings, variants, and favorites. Restoring a valid backup adds projects and gives imported records fresh IDs where an existing ID conflicts.
 
-The studio requests preview font styles from Google Fonts. A compatible browser agent can work with the active project through WebMCP. Remote MCP calls use request-supplied inputs and have no access to browser projects. [Security and disclosure](docs/SECURITY.MD)
+The studio requests preview font styles from Google Fonts. A compatible browser agent can work with the active project through WebMCP. Remote MCP calls use request-supplied inputs and have no access to browser projects. [Security and disclosure](SECURITY.MD)
 
 ## Documentation
 
 | Guide | What it covers |
 | --- | --- |
-| [Architecture and design system](docs/design-system.md) | Runtime, source map, data contract, and interface conventions |
-| [Agent tools](docs/agent-tools.md) | WebMCP, remote MCP, tool discovery, and a runnable example |
-| [Contributing](docs/CONTRIBUTING.md) | Development checks and deployment verification |
-| [Security](docs/SECURITY.MD) | Data handling and private vulnerability reporting |
+| [Architecture and design system](design-system.md) | Runtime, source map, data contract, and interface conventions |
+| [Agent tools](agent-tools.md) | WebMCP, remote MCP, tool discovery, and a runnable example |
+| [Contributing](CONTRIBUTING.md) | Development checks and deployment verification |
+| [Security](SECURITY.MD) | Data handling and private vulnerability reporting |
 
 ## License
 
-[MIT](LICENSE)
+[MIT](../LICENSE)
