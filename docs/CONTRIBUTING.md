@@ -20,6 +20,12 @@ npm test
 npm run build
 ```
 
+## Deployment verification
+
+The Vercel setup uses Node.js 24 and the Next.js preset. The application requires no environment variables. Use the pull request preview to check project creation, variant generation, favorites, comparison, and JSON restoration in a fresh browser profile. Import the same backup twice to confirm that both project copies remain available.
+
+The configured production URL is [brand.beydahsaglam.com](https://brand.beydahsaglam.com). After a deployment, verify the studio and `/api/mcp` on that host. Check `/robots.txt`, `/sitemap.xml`, and the legacy redirects from `/variants` to `/` and from `/likes` to `/?view=saved`.
+
 ## Expectations
 
 - Keep interface changes available in both English and Turkish.

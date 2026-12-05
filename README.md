@@ -1,69 +1,55 @@
 # Brand Variant Studio
 
-Brand Variant Studio is a bilingual, browser-based workspace for exploring visual directions for a brand. Create projects, generate typography and color combinations, save favorites, and compare two variants side by side. Projects stay in the browser's IndexedDB unless you export a JSON backup.
+Explore typography and color directions for a brand. Preview your name in 100 combinations, save a shortlist, and compare two variants side by side.
 
-**Languages:** Türkçe and English · **Runtime:** Next.js App Router · **Storage:** browser-local IndexedDB
+[Open the studio](https://brand.beydahsaglam.com) · [Run locally](#run-locally) · [Connect an agent](docs/agent-tools.md)
 
-[Open Brand Variant Studio](https://brand.beydahsaglam.com)
+![Brand Variant Studio showing typography and palette previews](docs/studio-preview.webp)
 
-![Brand Variant Studio with brand controls and typography previews](docs/studio-preview.webp)
+## Explore a brand
 
-## Features
+1. Create a project and enter the brand name you want to preview.
+2. Choose a font category, color tone, and text treatment. Generate a batch of 100 variants.
+3. Save promising variants, select two to compare, and refine their foreground and background colors. Copy HEX values from a variant when you need them elsewhere.
+4. Export a JSON backup to move your projects to another browser or keep a portable copy.
 
-- Generate batches of 100 visual variants using font category, color tone, and text transformation controls.
-- Create, rename, open, and delete brand projects; projects keep their settings, variants, and saved variant IDs.
-- Save and unsave variants and compare two selected variants.
-- Edit and swap foreground and background colors, inspect contrast, and copy HEX values.
-- Switch between English and Turkish and use the responsive light/dark interface.
-- Export all projects to a versioned JSON backup and restore from a validated backup. Restore adds projects as new records; if an imported project ID is already in use, the studio assigns a fresh ID to preserve existing projects.
+The interface supports English and Turkish, light and dark themes, and desktop and mobile layouts.
 
-## Agent access
+## Run locally
 
-In a WebMCP-capable browser, an agent can inspect filter options, search variants, compare two variants, preview combinations, and add a favorite to the active project. Adding a favorite is idempotent. The visitor's instruction is sufficient.
-
-Remote MCP clients can connect to `https://brand.beydahsaglam.com/api/mcp` over Streamable HTTP. Use `tools/list` to discover the four stateless operations and their input schemas. Remote calls use only data the caller supplies. Browser projects and favorites remain local.
-
-## Data and privacy
-
-Project data is stored in IndexedDB in the current browser profile and origin. It is not synchronized between devices or sent to an application server. Clearing browser site data can remove projects, so export a backup when you need a portable copy. A JSON export contains project names and all project data. See [Security](docs/SECURITY.MD).
-
-## Local development
-
-Requires Node.js 24 and npm.
+Use Node.js 24 and npm. The app requires no application environment variables.
 
 ```sh
+git clone https://github.com/beydah/Brand-Variant-Studio.git
+cd Brand-Variant-Studio
 npm ci
 npm run dev
 ```
 
-For production checks:
+Open [http://localhost:3000](http://localhost:3000). Run the repository checks before submitting a change.
 
 ```sh
 npm run lint
-npm run typecheck
 npm test
+npm run typecheck
 npm run build
 ```
 
-## Project map
+## Data and privacy
 
-```text
-src/app/                 Next.js App Router entry points and metadata
-src/features/studio/     Studio model, browser storage, and main experience
-src/components/          Shared application and Radix-based UI components
-src/i18n/                Turkish and English interface copy
-tests/                   Node test-runner regression tests
-docs/                    Design, contribution, and security guidance
-```
+Projects and favorites live in IndexedDB in the current browser profile and origin. Clearing site data can remove projects. JSON backups contain complete project records, including names, settings, variants, and favorites. Restoring a valid backup adds projects and gives imported records fresh IDs where an existing ID conflicts.
 
-See [Design system](docs/design-system.md) and [Contributing](docs/CONTRIBUTING.md).
+The studio requests preview font styles from Google Fonts. A compatible browser agent can work with the active project through WebMCP. Remote MCP calls use request-supplied inputs and have no access to browser projects. [Security and disclosure](docs/SECURITY.MD)
 
-## Deployment
+## Documentation
 
-GitHub is the source of truth. Vercel builds pull requests as previews and deploys the `main` branch to production. The project uses the Next.js preset and Node.js 24. No application environment variables are required.
-
-Before merging, verify the preview in a fresh browser profile. Generate a batch, create a project, compare two variants, and restore a JSON backup. After deployment, confirm the same flow on the custom domain and check `/variants`, `/likes`, `/robots.txt`, and `/sitemap.xml`.
+| Guide | What it covers |
+| --- | --- |
+| [Architecture and design system](docs/design-system.md) | Runtime, source map, data contract, and interface conventions |
+| [Agent tools](docs/agent-tools.md) | WebMCP, remote MCP, tool discovery, and a runnable example |
+| [Contributing](docs/CONTRIBUTING.md) | Development checks and deployment verification |
+| [Security](docs/SECURITY.MD) | Data handling and private vulnerability reporting |
 
 ## License
 
-MIT; see [LICENSE](LICENSE).
+[MIT](LICENSE)

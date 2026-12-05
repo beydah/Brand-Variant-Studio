@@ -11,6 +11,7 @@ The studio organizes work into projects. Each project has a name, brand name, ge
 - **Studio feature:** `src/features/studio/` owns the domain model, IndexedDB access, and primary studio interface.
 - **Shared components:** `src/components/` contains reusable application components and UI primitives.
 - **Localization:** `src/i18n/studio.ts` holds English and Turkish interface copy.
+- **Agent interfaces:** `src/features/agents/` defines tool schemas and browser registration. `src/app/api/mcp/route.ts` exposes the stateless tools over HTTP. See [Agent tools](agent-tools.md).
 
 Keep browser APIs such as IndexedDB behind client-side code. The server-rendered shell must not assume `window`, `document`, or `indexedDB` exists.
 
@@ -18,7 +19,7 @@ Keep browser APIs such as IndexedDB behind client-side code. The server-rendered
 
 The browser database is named `BrandVariantStudioProjects`; its `projects` object store uses project IDs as keys. Project data remains within the current browser profile and origin. There is no account-based synchronization.
 
-JSON backups use the `brand-variant-studio` format marker and a numeric version. The parser validates project fields, timestamps, generation controls, font and palette values, unique variant IDs, and saved-variant references before import. Restore inserts projects as new records. If an imported ID conflicts with an existing project, it assigns the imported project a fresh ID rather than replacing the existing record. Preserve these safeguards when extending the schema.
+JSON backups use the `brand-variant-studio` format marker and version `1`. The parser validates project fields, timestamps, generation controls, font and palette values, unique variant IDs, and saved-variant references before import. Restore inserts projects in one IndexedDB write transaction. If an imported ID conflicts with an existing project, the imported record receives a fresh ID. Preserve these safeguards when extending the schema.
 
 ## Interface conventions
 
